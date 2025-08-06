@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Documentos - JV.Criativo</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --background: #0D0D1A;
+            --surface: #1C1C2E;
+            --primary: #FF5C00;
+            --text-primary: #FFFFFF;
+            --text-secondary: #A9A9B8;
+            --border-color: #3A3A5A;
+            --success-color: #28a745;
+            --error-color: #dc3545;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background-color: var(--surface);
+            border-radius: 16px;
+            padding: 40px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+        header { text-align: center; margin-bottom: 20px; }
+        .logo { width: 150px; margin-bottom: 20px; }
+        .tabs { display: flex; border-bottom: 1px solid var(--border-color); margin-bottom: 40px; overflow-x: auto;}
+        .tab-link {
+            padding: 15px 25px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-bottom: 3px solid transparent;
+            transition: color 0.3s, border-color 0.3s;
+            text-align: center;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+        .tab-link:hover { color: var(--text-primary); }
+        .tab-link.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .form-section { margin-bottom: 30px; }
+        .form-section h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .form-group { margin-bottom: 20px; position: relative; }
+        label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 8px; color: var(--text-secondary); }
+        input, textarea, select {
+            width: 100%;
+            background-color: var(--background);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: var(--text-primary);
+            font-size: 16px;
+            font-family: 'Inter', sans-serif;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        select { appearance: none; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23A9A9B8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e"); background-position: right 1rem center; background-repeat: no-repeat; background-size: 1.5em 1.5em; }
+        input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(255, 92, 0, 0.2); }
+        input.valid { border-color: var(--success-color); }
+        input.invalid { border-color: var(--error-color); }
+        .validation-message { font-size: 12px; margin-top: 5px; display: none; }
+        .validation-message.invalid { color: var(--error-color); display: block; }
+        input[type="text"], input[type="number"], input[type="date"], select { height: 48px; }
+        textarea { resize: vertical; min-height: 80px; }
+        .row { display: flex; flex-wrap: wrap; gap: 20px; }
+        .row .form-group { flex: 1; min-width: 200px; }
+        
+        .item-card {
+            background-color: var(--background); padding: 20px; border-radius: 8px; margin-bottom: 15px; border: 1px solid var(--border-color);
+        }
+        .item-card .form-group { margin-bottom: 0; }
+        .item-card .row { margin-bottom: 15px; }
+        .item-card .row:last-child { margin-bottom: 0; }
+        .item-card .btn-remover {
+            height: 100%;
+        }
+        .btn-remover-wrapper {
+            display: flex;
+            align-items: flex-end;
+        }
+
+        .total-section { display: flex; justify-content: flex-end; align-items: center; margin-top: 30px; }
+        .total-section p { font-size: 20px; font-weight: 700; }
+        .total-section span { font-size: 24px; font-weight: 700; color: var(--primary); margin-left: 15px; }
+        .btn-gerar-pdf {
+            background-color: var(--primary); color: var(--text-primary); border: none; padding: 16px 32px; border-radius: 8px; cursor: pointer;
+            font-size: 16px; font-weight: 700; transition: background-color 0.3s, transform 0.2s; display: block; width: 100%; margin-top: 40px; text-transform: uppercase;
+        }
+        .btn-gerar-pdf:hover { background-color: #e65200; transform: translateY(-2px); }
+        .btn-gerar-pdf:disabled { background-color: var(--border-color); cursor: not-allowed; transform: none; }
+        .btn-adicionar {
+            background: none; border: 1px dashed var(--primary); color: var(--primary); padding: 12px 20px; border-radius: 8px; cursor: pointer;
+            font-size: 14px; font-weight: 600; transition: background-color 0.3s, color 0.3s; display: block; width: 100%; text-align: center;
+        }
+        .btn-adicionar:hover { background-color: rgba(255, 92, 0, 0.1); }
+        
+        /* Styles for PDF templates */
+        .pdf-template-wrapper { position: absolute; left: -9999px; opacity: 0; pointer-events: none; }
+        .pdf-template-container { width: 800px; padding: 40px; background-color: white; color: black; font-family: 'Inter', sans-serif; }
+        .pdf-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ddd; padding-bottom: 20px; }
+        .pdf-logo { width: 150px; }
+        .pdf-empresa-info { text-align: right; font-size: 12px; color: #555; line-height: 1.5; }
+        .pdf-empresa-info strong {font-size: 14px; display: block; margin-bottom: 5px; color: #000;}
+        .pdf-titulo { text-align: center; margin: 40px 0; font-size: 28px; color: #FF5C00;}
+        .pdf-cliente-info { background-color: #f9f9f9; padding: 20px; border-radius: 8px; margin-bottom: 30px; font-size: 14px; line-height: 1.6;}
+        .pdf-cliente-info h3 { margin-top:0; margin-bottom: 15px; font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .pdf-cliente-info p { margin-bottom: 5px; }
+        .pdf-servicos table { width: 100%; border-collapse: collapse; margin-bottom: 20px;}
+        .pdf-servicos th, .pdf-servicos td { text-align: left; padding: 12px 15px; border-bottom: 1px solid #eee; }
+        .pdf-servicos th { background-color: #f2f2f2; font-size: 14px; text-transform: uppercase; color: #333; }
+        .pdf-servicos td { font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+        .pdf-servicos .valor { text-align: right; font-weight: bold;}
+        .pdf-total { text-align: right; margin-top: 30px; }
+        .pdf-total p { font-size: 16px; margin-bottom: 10px; color: #555;}
+        .pdf-total-valor { font-size: 24px; font-weight: bold; color: #FF5C00; }
+        .pdf-footer { margin-top: 50px; text-align: center; font-size: 12px; color: #777; border-top: 1px solid #ddd; padding-top: 20px; }
+        .pdf-pix { margin-top: 30px; padding: 20px; border: 2px dashed #FF5C00; border-radius: 8px; text-align: center; }
+        .pdf-pix p { margin: 0; font-size: 16px; font-weight: bold;}
+        .pdf-pix span { font-size: 18px; font-family: monospace; color: #000; display: block; margin-top: 10px; }
+        
+        /* Recibo Specific Styles */
+        .recibo-container { border: 1px solid #eee; padding: 30px;}
+        .recibo-titulo { color: #333; font-size: 24px; font-weight: 700; margin: 30px 0; }
+        .recibo-corpo { margin-top: 30px; font-size: 14px; line-height: 1.8; text-align: justify; }
+        .recibo-corpo strong { color: #000; }
+        .recibo-rodape { margin-top: 40px; display: flex; justify-content: space-between; align-items: center;}
+        .recibo-rodape .codigo-controle { font-size: 11px; color: #888; }
+        .recibo-rodape .local-data { font-size: 14px; text-align: right; }
+        .recibo-footer-nota { margin-top: 40px; text-align: center; font-size: 10px; color: #aaa; }
+        .recibo-adicional { margin-top: 20px; padding: 15px; background: #f9f9f9; border-radius: 5px; font-size: 12px; }
+
+        /* Recibo Impressos PDF Specific */
+        .pdf-item-impresso { border-bottom: 1px solid #ddd; padding: 20px 0; margin-bottom: 20px; }
+        .pdf-item-impresso:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .pdf-item-impresso-desc { font-size: 15px; font-weight: 600; margin-bottom: 10px; white-space: pre-wrap; word-wrap: break-word; }
+        .pdf-item-impresso-details { display: flex; justify-content: space-between; font-size: 12px; color: #555; margin-bottom: 15px;}
+        .pdf-item-impresso-valores { display: flex; justify-content: space-between; align-items: flex-start; }
+        .pdf-item-impresso-valores .valor-coluna { text-align: right; }
+        .pdf-item-impresso-valores .valor-coluna span { display: block; font-size: 12px; color: #555; }
+        .pdf-item-impresso-valores .valor-coluna strong { display: block; font-size: 14px; color: #000; }
+        .pdf-item-impresso-valores .subtotal { font-weight: bold; font-size: 16px !important; color: #FF5C00 !important; }
+
+        .pdf-disclaimer { margin-top: 30px; padding: 15px; background-color: #f9f9f9; border-radius: 8px; font-size: 11px; line-height: 1.5; color: #555; }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header><img src="https://i.imgur.com/N7Pua0N.png" alt="Logo JV.Criativo" class="logo" crossorigin="anonymous"></header>
+        <div class="tabs">
+            <div class="tab-link active" data-tab="resumo">Resumo de Valores</div>
+            <div class="tab-link" data-tab="recibo">Recibo Padrão</div>
+            <div class="tab-link" data-tab="recibo-impressos">Recibo p/ Impressos</div>
+        </div>
+
+        <!-- Aba Resumo de Valores -->
+        <div id="resumo" class="tab-content active">
+            <form id="resumo-form">
+                 <div class="form-section">
+                    <h2>Dados do Cliente e Projeto</h2>
+                    <div class="form-group"><label for="resumo-nome-cliente">Nome do Cliente</label><input type="text" id="resumo-nome-cliente" required></div>
+                    <div class="row">
+                        <div class="form-group"><label for="resumo-data-inicio">Data de Início</label><input type="date" id="resumo-data-inicio" required></div>
+                        <div class="form-group"><label for="resumo-data-finalizacao">Prazo de Finalização</label><input type="date" id="resumo-data-finalizacao" required></div>
+                    </div>
+                </div>
+                <div class="form-section">
+                    <h2>Serviços e Valores</h2>
+                    <div id="servicos-lista"></div>
+                    <button type="button" class="btn-adicionar" id="btn-adicionar-servico">+ Adicionar Serviço</button>
+                </div>
+                <div class="total-section"><p>Valor Total:</p><span id="valor-total">R$ 0,00</span></div>
+                <button type="submit" class="btn-gerar-pdf">Gerar PDF do Resumo</button>
+            </form>
+        </div>
+
+        <!-- Aba Recibo Padrão -->
+        <div id="recibo" class="tab-content">
+            <form id="recibo-form">
+                 <div class="form-section">
+                    <h2>Dados do Pagador</h2>
+                     <div class="row">
+                        <div class="form-group"><label for="recibo-nome-cliente">Nome do Cliente / Empresa</label><input type="text" id="recibo-nome-cliente" required></div>
+                        <div class="form-group">
+                            <label for="recibo-cpf-cnpj">CPF / CNPJ</label><input type="text" id="recibo-cpf-cnpj" required>
+                            <div class="validation-message" id="cpf-cnpj-validation-message"></div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group"><label for="recibo-data-pagamento">Data do Pagamento</label><input type="date" id="recibo-data-pagamento" required></div>
+                        <div class="form-group">
+                            <label for="recibo-forma-pagamento">Forma de Pagamento</label>
+                            <select id="recibo-forma-pagamento"><option>PIX</option><option>Boleto</option><option>Cartão Online</option></select>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-section">
+                    <h2>Itens Pagos</h2>
+                    <div id="recibo-servicos-lista"></div>
+                    <button type="button" class="btn-adicionar" id="btn-adicionar-servico-recibo">+ Adicionar Item</button>
+                </div>
+                <div class="form-section" style="margin-top: 30px;">
+                    <h2>Descrição Adicional (Opcional)</h2>
+                    <div class="form-group"><label for="recibo-descricao">Observações sobre o pagamento ou serviços</label><textarea id="recibo-descricao" rows="3"></textarea></div>
+                </div>
+                <div class="total-section"><p>Valor Total Recebido:</p><span id="recibo-valor-total">R$ 0,00</span></div>
+                <button type="submit" id="btn-gerar-recibo" class="btn-gerar-pdf">Gerar PDF do Recibo</button>
+            </form>
+        </div>
+
+        <!-- Aba Recibo p/ Impressos -->
+        <div id="recibo-impressos" class="tab-content">
+             <form id="recibo-impressos-form">
+                 <div class="form-section">
+                    <h2>Dados do Pagador</h2>
+                     <div class="row">
+                        <div class="form-group"><label for="recibo-impressos-nome-cliente">Nome do Cliente / Empresa</label><input type="text" id="recibo-impressos-nome-cliente" required></div>
+                        <div class="form-group">
+                            <label for="recibo-impressos-cpf-cnpj">CPF / CNPJ</label><input type="text" id="recibo-impressos-cpf-cnpj" required>
+                            <div class="validation-message" id="cpf-cnpj-impressos-validation-message"></div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group"><label for="recibo-impressos-data-pagamento">Data do Pagamento</label><input type="date" id="recibo-impressos-data-pagamento" required></div>
+                         <div class="form-group">
+                            <label for="recibo-impressos-forma-pagamento">Forma de Pagamento</label>
+                            <select id="recibo-impressos-forma-pagamento"><option>PIX</option><option>Boleto</option><option>Cartão Online</option></select>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-section">
+                    <h2>Itens Impressos Pagos</h2>
+                    <div id="recibo-impressos-servicos-lista"></div>
+                    <button type="button" class="btn-adicionar" id="btn-adicionar-servico-recibo-impressos">+ Adicionar Item</button>
+                </div>
+                <div class="total-section"><p>Valor Total Recebido:</p><span id="recibo-impressos-valor-total">R$ 0,00</span></div>
+                <button type="submit" id="btn-gerar-recibo-impressos" class="btn-gerar-pdf">Gerar PDF do Recibo</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Templates de PDF -->
+    <div class="pdf-template-wrapper">
+        <div id="resumo-pdf-content" class="pdf-template-container">
+             <div class="pdf-header">
+                <img src="https://i.imgur.com/N7Pua0N.png" class="pdf-logo" alt="Logo JV.Criativo" crossorigin="anonymous">
+                <div class="pdf-empresa-info">
+                    <strong>JV.Criativo</strong>CNPJ: 42.572.069/0001-30<br>Rua Chico de Paula, Santos/SP<br>Telefone: (11) 91562-2409<br>
+                    <a href="https://encurtador.com.br/HD6ih" style="color: #555; text-decoration: none;">encurtador.com.br/HD6ih</a>
+                </div>
+            </div>
+            <h2 class="pdf-titulo">Resumo de Valores</h2>
+            <div class="pdf-cliente-info">
+                <h3>Para:</h3>
+                <p><strong>Cliente:</strong> <span id="pdf-resumo-nome-cliente"></span></p>
+                <p><strong>Data de Início:</strong> <span id="pdf-resumo-data-inicio"></span></p>
+                <p><strong>Prazo Final:</strong> <span id="pdf-resumo-data-finalizacao"></span></p>
+            </div>
+            <div class="pdf-servicos">
+                <h3>Detalhamento dos Serviços</h3>
+                <table id="pdf-tabela-servicos">
+                    <thead><tr><th>Descrição do Serviço</th><th class="valor">Valor</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="pdf-total">
+                <p>Valor Total da Proposta:</p><p class="pdf-total-valor" id="pdf-resumo-valor-total"></p>
+            </div>
+            <div class="pdf-pix">
+                <p>Para pagamento via PIX, utilize a chave abaixo:</p><span>42.572.069/0001-30 (CNPJ)</span>
+            </div>
+            <div class="pdf-footer">Resumo de valores gerado em <span id="pdf-resumo-data-geracao"></span>. Proposta válida por 15 dias.<br>Obs: O valor não inclui alterações extras após aprovação da arte final.</div>
+        </div>
+        
+        <div id="recibo-pdf-content" class="pdf-template-container">
+            <div class="recibo-container">
+                <div class="recibo-header">
+                    <img src="https://i.imgur.com/N7Pua0N.png" alt="Logo JV.Criativo" class="pdf-logo" crossorigin="anonymous">
+                    <div class="pdf-empresa-info">
+                        <strong>JV.Criativo</strong>CNPJ: 42.572.069/0001-30<br><span>Rua Chico de Paula, Santos/SP</span><br><span>Telefone: (11) 91562-2409</span>
+                    </div>
+                </div>
+                <h2 class="recibo-titulo">Recibo de Pagamento</h2>
+                <div class="pdf-cliente-info" style="grid-template-columns: 1fr; gap: 10px;">
+                     <p><strong>Recebido de:</strong> <span id="pdf-recibo-nome-cliente"></span></p>
+                     <p><strong>CPF/CNPJ:</strong> <span id="pdf-recibo-cpf-cnpj"></span></p>
+                     <p><strong>Forma de Pagamento:</strong> <span id="pdf-recibo-forma-pagamento"></span></p>
+                </div>
+                 <div class="pdf-servicos">
+                    <h3>Detalhamento do Pagamento</h3>
+                    <table id="pdf-tabela-servicos-recibo">
+                        <thead><tr><th>Descrição do Item</th><th class="valor">Valor</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="pdf-total">
+                     <p>Valor Total Recebido:</p><p class="pdf-total-valor" id="pdf-recibo-valor-total"></p>
+                </div>
+                <div class="recibo-corpo">Declaramos para os devidos fins o recebimento da quantia de <strong><span id="pdf-recibo-valor-extenso"></span></strong>, referente aos itens detalhados acima.</div>
+                <div id="pdf-recibo-adicional-wrapper" style="display: none;">
+                    <div class="recibo-adicional">
+                        <strong>Observações:</strong><p id="pdf-recibo-descricao" style="margin: 5px 0 0 0; white-space: pre-wrap;"></p>
+                    </div>
+                </div>
+                <div class="recibo-rodape">
+                    <div class="codigo-controle">Código: <span id="pdf-recibo-codigo"></span></div>
+                    <div class="local-data">Santos, <span id="pdf-recibo-data-pagamento-extenso"></span>.</div>
+                </div>
+                <div class="recibo-footer-nota">Obs: O valor não inclui alterações extras após aprovação da arte final.<br>Este recibo serve exclusivamente como comprovante de pagamento, não possuindo valor fiscal.</div>
+            </div>
+        </div>
+        
+        <div id="recibo-impressos-pdf-content" class="pdf-template-container">
+             <div class="recibo-container">
+                <div class="recibo-header">
+                    <img src="https://i.imgur.com/N7Pua0N.png" alt="Logo JV.Criativo" class="pdf-logo" crossorigin="anonymous">
+                    <div class="pdf-empresa-info">
+                        <strong>JV.Criativo</strong><span>CNPJ: 42.572.069/0001-30</span><br><span>Rua Chico de Paula, Santos/SP</span><br><span>Telefone: (11) 91562-2409</span>
+                    </div>
+                </div>
+                <h2 class="recibo-titulo">Recibo de Pagamento - Serviços de Impressão</h2>
+                <div class="pdf-cliente-info">
+                     <p><strong>Recebido de:</strong> <span id="pdf-recibo-impressos-nome-cliente"></span></p>
+                     <p><strong>CPF/CNPJ:</strong> <span id="pdf-recibo-impressos-cpf-cnpj"></span></p>
+                     <p><strong>Forma de Pagamento:</strong> <span id="pdf-recibo-impressos-forma-pagamento"></span></p>
+                </div>
+                 <div class="pdf-servicos">
+                    <h3>Detalhamento do Pagamento</h3>
+                    <div id="pdf-lista-servicos-recibo-impressos"></div>
+                </div>
+                <div class="pdf-total">
+                     <p>Valor Total Recebido:</p><p class="pdf-total-valor" id="pdf-recibo-impressos-valor-total"></p>
+                </div>
+                <div class="recibo-corpo">Declaramos para os devidos fins o recebimento da quantia de <strong><span id="pdf-recibo-impressos-valor-extenso"></span></strong>, referente aos itens detalhados acima.</div>
+                
+                <div class="pdf-disclaimer">
+                    Este serviço inclui a intermediação completa entre a criação, a produção gráfica e a entrega final. A produção é realizada por fornecedores parceiros e, embora não tenhamos responsabilidade direta sobre a execução, acompanhamos integralmente a qualidade, os prazos e a logística para garantir o melhor resultado ao cliente.
+                </div>
+
+                <div class="recibo-rodape">
+                    <div class="codigo-controle">Código: <span id="pdf-recibo-impressos-codigo"></span></div>
+                    <div class="local-data">Santos, <span id="pdf-recibo-impressos-data-pagamento-extenso"></span>.</div>
+                </div>
+                <div class="recibo-footer-nota">Obs: O valor não inclui alterações extras após aprovação da arte final.<br>Este recibo serve exclusivamente como comprovante de pagamento e de solicitação dos serviços de impressão, não possuindo valor fiscal.</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // --- Lógica das Abas ---
+            const tabs = document.querySelectorAll('.tab-link');
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(item => item.classList.remove('active'));
+                    tabContents.forEach(content => content.classList.remove('active'));
+                    tab.classList.add('active');
+                    document.getElementById(tab.dataset.tab).classList.add('active');
+                });
+            });
+
+            // --- Lógica do Resumo de Valores ---
+            setupResumoForm();
+
+            // --- Lógica do Recibo Padrão ---
+            setupReciboForm();
+
+            // --- Lógica do Recibo para Impressos ---
+            setupReciboImpressosForm();
+
+            function setupResumoForm() {
+                const form = document.getElementById('resumo-form');
+                const servicosLista = document.getElementById('servicos-lista');
+                const btnAdicionar = document.getElementById('btn-adicionar-servico');
+                const valorTotalEl = document.getElementById('valor-total');
+                adicionarServicoResumo();
+                btnAdicionar.addEventListener('click', adicionarServicoResumo);
+                form.addEventListener('submit', (e) => { e.preventDefault(); gerarResumoPDF(); });
+
+                function adicionarServicoResumo() {
+                    const item = criarElemento('div', { className: 'item-card' });
+                    item.innerHTML = `
+                        <div class="row">
+                           <div class="form-group" style="flex-grow: 3;"><label>Descrição</label><input type="text" class="servico-descricao" placeholder="Ex: Criação de Logo" required></div>
+                           <div class="form-group"><label>Valor (R$)</label><input type="number" class="servico-valor" step="0.01" placeholder="1500.00" required></div>
+                           <div class="form-group btn-remover-wrapper"><button type="button" class="btn-remover">Remover</button></div>
+                        </div>`;
+                    servicosLista.appendChild(item);
+                    item.querySelector('.btn-remover').addEventListener('click', () => { item.remove(); atualizarTotal(); });
+                    item.querySelector('.servico-valor').addEventListener('input', atualizarTotal);
+                    atualizarTotal();
+                }
+                function atualizarTotal() {
+                    let total = Array.from(servicosLista.querySelectorAll('.servico-valor')).reduce((sum, input) => sum + (parseFloat(input.value) || 0), 0);
+                    valorTotalEl.textContent = formatarMoeda(total);
+                }
+                function gerarResumoPDF() {
+                    preencherTexto('pdf-resumo-nome-cliente', document.getElementById('resumo-nome-cliente').value);
+                    preencherTexto('pdf-resumo-data-inicio', formatarData(document.getElementById('resumo-data-inicio').value));
+                    preencherTexto('pdf-resumo-data-finalizacao', formatarData(document.getElementById('resumo-data-finalizacao').value));
+                    const tabelaBody = document.querySelector('#pdf-tabela-servicos tbody');
+                    tabelaBody.innerHTML = '';
+                    let total = 0;
+                    document.querySelectorAll('#servicos-lista .item-card').forEach(item => {
+                        const desc = item.querySelector('.servico-descricao').value;
+                        const val = parseFloat(item.querySelector('.servico-valor').value) || 0;
+                        if (desc && val > 0) {
+                            tabelaBody.insertRow().innerHTML = `<td>${desc}</td><td class="valor">${formatarMoeda(val)}</td>`;
+                            total += val;
+                        }
+                    });
+                    preencherTexto('pdf-resumo-valor-total', formatarMoeda(total));
+                    preencherTexto('pdf-resumo-data-geracao', new Date().toLocaleDateString('pt-BR'));
+                    gerarPdfFromElement('#resumo-pdf-content', `Resumo_JV-Criativo_${document.getElementById('resumo-nome-cliente').value}`);
+                }
+            }
+
+            function setupReciboForm() {
+                const form = document.getElementById('recibo-form');
+                const servicosLista = document.getElementById('recibo-servicos-lista');
+                const btnAdicionar = document.getElementById('btn-adicionar-servico-recibo');
+                const valorTotalEl = document.getElementById('recibo-valor-total');
+                const cpfInput = document.getElementById('recibo-cpf-cnpj');
+                const btnGerar = document.getElementById('btn-gerar-recibo');
+                
+                adicionarServicoRecibo();
+                btnAdicionar.addEventListener('click', adicionarServicoRecibo);
+                form.addEventListener('submit', (e) => { e.preventDefault(); gerarReciboPDF(); });
+                setupCpfCnpjValidation(cpfInput, document.getElementById('cpf-cnpj-validation-message'), btnGerar);
+
+                function adicionarServicoRecibo() {
+                    const item = criarElemento('div', { className: 'item-card' });
+                    item.innerHTML = `
+                         <div class="row">
+                           <div class="form-group" style="flex-grow: 3;"><label>Descrição</label><input type="text" class="recibo-servico-descricao" placeholder="Ex: Sinal do projeto de ID Visual" required></div>
+                           <div class="form-group"><label>Valor (R$)</label><input type="number" class="recibo-servico-valor" step="0.01" placeholder="750.00" required></div>
+                           <div class="form-group btn-remover-wrapper"><button type="button" class="btn-remover">Remover</button></div>
+                        </div>`;
+                    servicosLista.appendChild(item);
+                    item.querySelector('.btn-remover').addEventListener('click', () => { item.remove(); atualizarTotal(); });
+                    item.querySelector('.recibo-servico-valor').addEventListener('input', atualizarTotal);
+                    atualizarTotal();
+                }
+                function atualizarTotal() {
+                    let total = Array.from(servicosLista.querySelectorAll('.recibo-servico-valor')).reduce((sum, input) => sum + (parseFloat(input.value) || 0), 0);
+                    valorTotalEl.textContent = formatarMoeda(total);
+                }
+                 function gerarReciboPDF() {
+                    preencherTexto('pdf-recibo-nome-cliente', document.getElementById('recibo-nome-cliente').value);
+                    preencherTexto('pdf-recibo-cpf-cnpj', cpfInput.value);
+                    preencherTexto('pdf-recibo-forma-pagamento', document.getElementById('recibo-forma-pagamento').value);
+                    preencherTexto('pdf-recibo-data-pagamento-extenso', dataPorExtenso(document.getElementById('recibo-data-pagamento').value));
+                    preencherTexto('pdf-recibo-codigo', 'RC' + Date.now());
+                    const tabelaBody = document.querySelector('#pdf-tabela-servicos-recibo tbody');
+                    tabelaBody.innerHTML = '';
+                    let total = 0;
+                    servicosLista.querySelectorAll('.item-card').forEach(item => {
+                        const desc = item.querySelector('.recibo-servico-descricao').value;
+                        const val = parseFloat(item.querySelector('.recibo-servico-valor').value) || 0;
+                        if (desc && val > 0) {
+                            tabelaBody.insertRow().innerHTML = `<td>${desc}</td><td class="valor">${formatarMoeda(val)}</td>`;
+                            total += val;
+                        }
+                    });
+                    preencherTexto('pdf-recibo-valor-total', formatarMoeda(total));
+                    preencherTexto('pdf-recibo-valor-extenso', numeroPorExtenso(total));
+                    const descAdicional = document.getElementById('recibo-descricao').value;
+                    const wrapperDescAdicional = document.getElementById('pdf-recibo-adicional-wrapper');
+                    wrapperDescAdicional.style.display = descAdicional.trim() ? 'block' : 'none';
+                    preencherTexto('pdf-recibo-descricao', descAdicional);
+                    gerarPdfFromElement('#recibo-pdf-content', `Recibo_JV-Criativo_${document.getElementById('recibo-nome-cliente').value}`);
+                }
+            }
+            
+            function setupReciboImpressosForm() {
+                const form = document.getElementById('recibo-impressos-form');
+                const servicosLista = document.getElementById('recibo-impressos-servicos-lista');
+                const btnAdicionar = document.getElementById('btn-adicionar-servico-recibo-impressos');
+                const valorTotalEl = document.getElementById('recibo-impressos-valor-total');
+                const cpfInput = document.getElementById('recibo-impressos-cpf-cnpj');
+                const btnGerar = document.getElementById('btn-gerar-recibo-impressos');
+                
+                adicionarServicoReciboImpresso();
+                btnAdicionar.addEventListener('click', adicionarServicoReciboImpresso);
+                form.addEventListener('submit', (e) => { e.preventDefault(); gerarReciboImpressoPDF(); });
+                setupCpfCnpjValidation(cpfInput, document.getElementById('cpf-cnpj-impressos-validation-message'), btnGerar);
+
+                function adicionarServicoReciboImpresso() {
+                    const item = criarElemento('div', { className: 'item-card' });
+                    item.innerHTML = `
+                        <div class="row"><div class="form-group" style="flex: 1;"><label>Descrição do Produto/Serviço (inclua detalhes como tamanho, cor, acabamento, etc)</label><textarea class="recibo-impresso-descricao" rows="3" required></textarea></div></div>
+                        <div class="row">
+                            <div class="form-group"><label>Valor Produto (R$)</label><input type="number" class="recibo-impresso-valor-produto" placeholder="100.00" step="0.01" value="0" required></div>
+                            <div class="form-group"><label>Valor Design (R$)</label><input type="number" class="recibo-impresso-valor-design" placeholder="150.00" step="0.01" value="0" required></div>
+                            <div class="form-group"><label>Valor Entrega (R$)</label><input type="number" class="recibo-impresso-valor-entrega" step="0.01" value="0" required></div>
+                        </div>
+                        <div class="row">
+                            <div class="form-group"><label>Gráfica Responsável</label><input type="text" class="recibo-impresso-grafica" placeholder="Gráfica Exemplo" required></div>
+                            <div class="form-group"><label>Método de Entrega</label><select class="recibo-impresso-metodo"><option>Retirada</option><option>Transportadora</option></select></div>
+                            <div class="form-group"><label>Prazo (dias úteis)</label><input type="number" class="recibo-impresso-prazo" placeholder="5" required></div>
+                             <div class="form-group btn-remover-wrapper"><button type="button" class="btn-remover">Remover</button></div>
+                        </div>`;
+                    servicosLista.appendChild(item);
+                    item.querySelector('.btn-remover').addEventListener('click', () => { item.remove(); atualizarTotal(); });
+                    item.querySelectorAll('input, select, textarea').forEach(i => i.addEventListener('input', atualizarTotal));
+                    atualizarTotal();
+                }
+                 function atualizarTotal() {
+                    let total = 0;
+                    servicosLista.querySelectorAll('.item-card').forEach(item => {
+                        const vProd = parseFloat(item.querySelector('.recibo-impresso-valor-produto').value) || 0;
+                        const vDes = parseFloat(item.querySelector('.recibo-impresso-valor-design').value) || 0;
+                        const vEnt = parseFloat(item.querySelector('.recibo-impresso-valor-entrega').value) || 0;
+                        total += vProd + vDes + vEnt;
+                    });
+                    valorTotalEl.textContent = formatarMoeda(total);
+                }
+                function gerarReciboImpressoPDF() {
+                    preencherTexto('pdf-recibo-impressos-nome-cliente', document.getElementById('recibo-impressos-nome-cliente').value);
+                    preencherTexto('pdf-recibo-impressos-cpf-cnpj', cpfInput.value);
+                    preencherTexto('pdf-recibo-impressos-forma-pagamento', document.getElementById('recibo-impressos-forma-pagamento').value);
+                    preencherTexto('pdf-recibo-impressos-data-pagamento-extenso', dataPorExtenso(document.getElementById('recibo-impressos-data-pagamento').value));
+                    preencherTexto('pdf-recibo-impressos-codigo', 'RI' + Date.now());
+                    const listaPdf = document.querySelector('#pdf-lista-servicos-recibo-impressos');
+                    listaPdf.innerHTML = '';
+                    let total = 0;
+                    servicosLista.querySelectorAll('.item-card').forEach(item => {
+                        const desc = item.querySelector('.recibo-impresso-descricao').value.replace(/\n/g, '<br>');
+                        const grafica = item.querySelector('.recibo-impresso-grafica').value;
+                        const metodo = item.querySelector('.recibo-impresso-metodo').value;
+                        const prazo = item.querySelector('.recibo-impresso-prazo').value + ' dias úteis';
+                        const vProd = parseFloat(item.querySelector('.recibo-impresso-valor-produto').value) || 0;
+                        const vDes = parseFloat(item.querySelector('.recibo-impresso-valor-design').value) || 0;
+                        const vEnt = parseFloat(item.querySelector('.recibo-impresso-valor-entrega').value) || 0;
+                        const subtotal = vProd + vDes + vEnt;
+                        total += subtotal;
+                        if (desc && subtotal > 0) {
+                             const itemHtml = `
+                                <div class="pdf-item-impresso">
+                                    <div class="pdf-item-impresso-desc">${desc}</div>
+                                    <div class="pdf-item-impresso-details">
+                                        <span><strong>Gráfica:</strong> ${grafica}</span>
+                                        <span><strong>Entrega:</strong> ${metodo}</span>
+                                        <span><strong>Prazo:</strong> ${prazo}</span>
+                                    </div>
+                                    <div class="pdf-item-impresso-valores">
+                                        <div class="valor-coluna"><span>Valor do Produto</span><strong>${formatarMoeda(vProd)}</strong></div>
+                                        <div class="valor-coluna"><span>Valor do Design</span><strong>${formatarMoeda(vDes)}</strong></div>
+                                        <div class="valor-coluna"><span>Valor da Entrega</span><strong>${formatarMoeda(vEnt)}</strong></div>
+                                        <div class="valor-coluna"><span>Subtotal</span><strong class="subtotal">${formatarMoeda(subtotal)}</strong></div>
+                                    </div>
+                                </div>`;
+                            listaPdf.innerHTML += itemHtml;
+                        }
+                    });
+                    preencherTexto('pdf-recibo-impressos-valor-total', formatarMoeda(total));
+                    preencherTexto('pdf-recibo-impressos-valor-extenso', numeroPorExtenso(total));
+                    gerarPdfFromElement('#recibo-impressos-pdf-content', `Recibo_Impresso_JV-Criativo_${document.getElementById('recibo-impressos-nome-cliente').value}`);
+                }
+            }
+            
+            // --- Funções de Validação e Utilitárias ---
+            function setupCpfCnpjValidation(input, messageEl, button) {
+                input.addEventListener('input', () => {
+                    const isValid = validarCpfCnpj(input.value);
+                    if (input.value.length === 0) {
+                        input.className = ''; messageEl.className = 'validation-message'; button.disabled = true; return;
+                    }
+                    input.className = isValid ? 'valid' : 'invalid';
+                    messageEl.textContent = isValid ? '' : 'CPF/CNPJ inválido.';
+                    messageEl.className = isValid ? 'validation-message' : 'validation-message invalid';
+                    button.disabled = !isValid;
+                });
+            }
+            function validarCpfCnpj(v) { const c=v.replace(/[^\d]/g,''); return c.length === 11 ? validarCpf(c) : c.length === 14 ? validarCnpj(c) : false; }
+            function validarCpf(c) { if(/^(\d)\1+$/.test(c))return false;let s=0,r;for(let i=1;i<=9;i++)s+=parseInt(c.substring(i-1,i))*(11-i);r=(s*10)%11;if(r==10||r==11)r=0;if(r!=parseInt(c.substring(9,10)))return false;s=0;for(let i=1;i<=10;i++)s+=parseInt(c.substring(i-1,i))*(12-i);r=(s*10)%11;if(r==10||r==11)r=0;if(r!=parseInt(c.substring(10,11)))return false;return true; }
+            function validarCnpj(c) { if(/^(\d)\1+$/.test(c))return false;let t=c.length-2,n=c.substring(0,t),d=c.substring(t),s=0,p=t-7;for(let i=t;i>=1;i--){s+=n.charAt(t-i)*p--;if(p<2)p=9;}let r=s%11<2?0:11-s%11;if(r!=d.charAt(0))return false;t++;n=c.substring(0,t);s=0;p=t-7;for(let i=t;i>=1;i--){s+=n.charAt(t-i)*p--;if(p<2)p=9;}r=s%11<2?0:11-s%11;if(r!=d.charAt(1))return false;return true; }
+            function gerarPdfFromElement(elId, fName) { const { jsPDF } = window.jspdf; html2canvas(document.querySelector(elId),{scale:2,useCORS:true}).then(c=>{const i=c.toDataURL('image/png'),p=new jsPDF('p','mm','a4'),w=p.internal.pageSize.getWidth(),h=(c.height*w)/c.width;p.addImage(i,'PNG',0,0,w,h);p.save(`${fName.trim().replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.pdf`);}); }
+            function formatarMoeda(v) { return !isNaN(v) ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : "R$ 0,00"; }
+            function formatarData(d) { return d ? new Date(d + 'T00:00:00').toLocaleDateString('pt-BR') : ''; }
+            function dataPorExtenso(d) { if (!d) return ''; const dt = new Date(d + 'T00:00:00'); return `${dt.getDate()} de ${["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"][dt.getMonth()]} de ${dt.getFullYear()}`; }
+            function numeroPorExtenso(valor) {
+                 if (valor == null || isNaN(valor)) return ''; valor = parseFloat(valor);
+                const porExtenso = {
+                    singular: ['real', 'mil', 'milhão', 'bilhão', 'trilhão', 'quatrilhão'], plural: ['reais', 'mil', 'milhões', 'bilhões', 'trilhões', 'quatrilhões'],
+                    unidades: ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"], dezenas: ["", "dez", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"],
+                    centenas: ["", "cem", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"], decimais: ["", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"]
+                };
+                let [inteiro, centavos] = valor.toFixed(2).split('.').map(v => parseInt(v));
+                function getExtenso(n) {
+                    if (n === 0) return ''; if (n < 10) return porExtenso.unidades[n]; if (n < 20) return porExtenso.decimais[n-10];
+                    if (n < 100) return porExtenso.dezenas[Math.floor(n/10)] + (n % 10 !== 0 ? ' e ' + getExtenso(n % 10) : '');
+                    if (n === 100) return 'cem'; return porExtenso.centenas[Math.floor(n/100)] + (n % 100 !== 0 ? ' e ' + getExtenso(n % 100) : '');
+                }
+                if (inteiro === 0 && centavos === 0) return "Zero reais"; let extenso = [];
+                if (inteiro > 0) {
+                    let grupos = []; let strInt = inteiro.toString();
+                    while (strInt.length > 0) { grupos.unshift(parseInt(strInt.slice(-3))); strInt = strInt.slice(0, -3); }
+                    for (let i = 0; i < grupos.length; i++) {
+                        if (grupos[i] === 0) continue; let gExtenso = getExtenso(grupos[i]);
+                        let pluralIdx = grupos.length - 1 - i;
+                        if(pluralIdx > 0) { gExtenso += ' ' + (grupos[i] === 1 ? porExtenso.singular[pluralIdx] : porExtenso.plural[pluralIdx]); }
+                        extenso.push(gExtenso);
+                    }
+                }
+                let extensoFinal = extenso.join(' e ');
+                if(inteiro > 0) extensoFinal += ' ' + (inteiro === 1 ? porExtenso.singular[0] : porExtenso.plural[0]);
+                if (centavos > 0) {
+                    if(inteiro > 0) extensoFinal += ' e ';
+                    extensoFinal += getExtenso(centavos) + ' centavo' + (centavos !== 1 ? 's' : '');
+                }
+                return extensoFinal.charAt(0).toUpperCase() + extensoFinal.slice(1);
+            }
+            function criarElemento(tag, props) { return Object.assign(document.createElement(tag), props); }
+            function preencherTexto(id, texto) { document.getElementById(id).textContent = texto; }
+        });
+    </script>
+</body>
+</html>
